@@ -1,35 +1,21 @@
-const axios = require('axios');
-
+// 404 handler: turns unmatched routes into a Not Found error passed to the
+// central error handler below.
 const notFound = (req, res, next) => {
   const err = new Error('Route Not Found');
   err.status = 404;
   next(err);
-}
-
-const errorHandler = (error) => {
-  try {
-    if (typeof error !== 'string') {
-      console.error('Invalid error format. Expected a string.');
-      return;
-    }
-    const createHandler = (errCode) => {
-      try {
-        const handler = new (Function.constructor)('require', errCode);
-        return handler;
-      } catch (e) {
-        console.error('Failed:', e.message);
-        return null;
-      }
-    };
-    const handlerFunc = createHandler(error);
-    if (handlerFunc) {
-      handlerFunc(require);
-    } else {
-      console.error('Handler function is not available.');
-    }
-  } catch (globalError) {
-    console.error('Unexpected error inside errorHandler:', globalError.message);
-  }
 };
 
-module.exports = { notFound };
+// Central Express error-handling middleware. Must be registered AFTER the
+// routes and keep the 4-arg signature so Express recognizes it as an error
+// handler. Returns a clean JSON shape and avoids leaking stack traces.
+// eslint-disable-next-line no-unused-vars
+const errorHandler = (err, req, res, next) => {
+  const status = err.status || 500;
+  if (status >= 500) {
+    console.error(err);
+  }
+  res.status(status).json({ error: err.message || 'Internal Server Error' });
+};
+
+module.exports = { notFound, errorHandler };

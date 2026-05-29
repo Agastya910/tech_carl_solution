@@ -1,2 +1,7 @@
 node_modules
 package-lock.json
+
+# Environment files — never commit real secrets. Use .env.example as a template.
+.env
+.env.local
+.env.*.local
